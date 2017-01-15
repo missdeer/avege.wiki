@@ -1,0 +1,122 @@
+{
+  "general": {
+    "priority_interface_address": "192.168.77.0/24", // 针对拥有多个网络连接的情况，选择优先使用该段的IP作为代理出口
+    "priority_interface_enabled": true, // 如果此为false，则系统会自动选择一个IP作为代理出口，true时则优先使用上一项设置匹配的IP作为代理出口
+    "max_openfiles": 51200, // avege 程序最多可以打开的文件数，非Windows下使用root权限才有效
+    "log_level": 5, // 可选0-5，5输出所有log，0只输出导致程序异常退出的log，一般用户可选3或4即可
+    "token": "token sample", // 一般用户没什么用，不用管
+    "pprof": true, // true时可以通过浏览器访问 http://地址/debug/pprof/ 查看程序底层状态，“地址”在下面api字段中定义
+    "gen_release": true, // 一般留true，表示http接口以发布状态运行（少打log）
+    "timeout": 10, // 默认的服务器读写超时时间，单位：秒
+    "load_balance": "smart", // 负载均衡策略，可选smart（智能，自动选延迟小，带宽大的），roundrobin（挨个试），index:1（固定选第1个，数字1 可换成其他数字，从0开始……），none（即index:0）
+    "udp_enabled": false, // UDP转发，目前尚不支持
+    "broadcast_enabled": false, // true时每秒种向224.225.236.237:51290 这个地址发送一个UDP包，内容是上面token字段的值，组播范围内其他机器可以读这个内容知道哪个机器上运行了当前程序
+    "api": "0.0.0.0:58098", // 暴露API地址，可用于上面pprof字段的信息浏览，也可以浏览 http://地址/h5 浏览一些基本统计信息
+    "api_enabled": false, // 是否暴露API
+    "tun2socks_enabled": false, // 目前不支持
+    // 以下三项用于向某统计服务提交统计数据用，一般用户不用管
+    "console_host": "https://www.console.com",
+    "console_version": "v1",
+    "console_websocket_url": "wss://www.console.com/v1/ws"
+  },
+  "dns": {
+    "enabled": true, // 是否开启DNS proxy。本proxy收到DNS解析请求时，同时向china境内和境外的DNS server发送请求，收到响应后检查解析结果，如果结果IP在China境内，则使用境内DNS server返回的结果，否则使用境外DNS server返回的结果，以此达到既能防污染，又能CDN友好的效果。
+    "cache": true, // DNS解析结果是否在本地缓存
+    "cache_timeout": 60, // DNS解析结果在本地缓存最短时间，即如果返回的结果TTL小于这个值，就使用这个值，单位：秒
+    "cache_ttl": false, // 是否使用DNS解析结果中的TTL作为缓存时间，否则使用上面的cache_ttimeout值
+    "timeout": 12, // DNS server响应超时时间，单位：秒
+    "read_timeout": 10, // 读DNS server超时时间，单位：秒
+    "write_timeout": 10, // 写DNS server超时时间，单位：秒
+    "china_server_count": "3", // 使用china内的前几个DNS server进行解析
+    "abroad_server_count": "4", // 使用china外的指定协议的前几个DNS server进行解析
+    "abroad_protocol": "udp", // 使用china外DNS server的指定协议进行解析，可选tcp，udp，tcp-tls，要看DNS server是否支持，一般说来udp最快，tcp相对可靠，tcp-tls最安全
+    "local" : [ 
+      // 服务本地DNS请求的绑定地址和端口，注意，对于本地地址，IPv4和IPv6得分别绑定，不同协议在相同地址和端口也得分别绑定，如下所示
+      { "address": "127.0.0.1:53", "protocol": "udp"},
+      { "address": "127.0.0.1:53", "protocol": "tcp"},
+      { "address": "[::1]:53", "protocol": "udp"},
+      { "address": "[::1]:53", "protocol": "tcp"}
+    ],
+    "china" : [
+      // 使用china境内的DNS server列表，可写多个，仅使用前n个，n在china_server_count中设定，建议使用本地ISP提供的DNS server，对CDN比较友好
+      { "address": "114.114.114.114:53", "protocol": "udp"},
+      { "address": "223.6.6.6:53", "protocol": "udp"},
+      { "address": "119.29.29.29:53", "protocol": "udp"},
+      { "address": "114.114.115.115:53", "protocol": "udp"},
+      { "address": "223.5.5.5:53", "protocol": "udp"},
+      { "address": "182.254.116.116:53", "protocol": "udp"}
+    ],
+    "abroad" : [
+      // 使用china以外的DNS server列表，可写多个，仅使用前n个指定协议的，n在abroad_server_count中设定，协议在abroad_protocol中设定，注意选择使用无污染的DNS server
+      { "address": "208.67.222.222:5353", "protocol": "udp"},
+      { "address": "208.67.220.220:5353", "protocol": "udp"},
+      { "address": "208.67.222.220:5353", "protocol": "udp"},
+      { "address": "208.67.220.222:5353", "protocol": "udp"},
+      { "address": "208.67.222.222:5353", "protocol": "tcp"},
+      { "address": "208.67.220.220:5353", "protocol": "tcp"},
+      { "address": "208.67.222.220:5353", "protocol": "tcp"},
+      { "address": "208.67.220.222:5353", "protocol": "tcp"},
+      { "address": "208.67.222.222:443", "protocol": "udp"},
+      { "address": "208.67.220.220:443", "protocol": "udp"},
+      { "address": "208.67.222.220:443", "protocol": "udp"},
+      { "address": "208.67.220.222:443", "protocol": "udp"},
+      { "address": "208.67.222.222:443", "protocol": "tcp"},
+      { "address": "208.67.220.220:443", "protocol": "tcp"},
+      { "address": "208.67.222.220:443", "protocol": "tcp"},
+      { "address": "208.67.220.222:443", "protocol": "tcp"},
+      { "address": "8.8.8.8:53", "protocol": "udp"},
+      { "address": "8.8.4.4:53", "protocol": "udp"},
+      { "address": "8.8.8.8:53", "protocol": "tcp"},
+      { "address": "8.8.4.4:53", "protocol": "tcp"},
+      { "address": "64.6.64.6:53", "protocol": "tcp"},
+      { "address": "64.6.65.6:53", "protocol": "tcp"},
+      { "address": "156.154.70.1:53", "protocol": "udp"},
+      { "address": "156.154.71.1:53", "protocol": "udp"},
+      { "address": "198.153.192.1:53", "protocol": "udp"},
+      { "address": "198.153.194.1:53", "protocol": "udp"}
+    ]
+  },
+  "target": {
+    // 设定目标地址和端口允许和禁止的列表
+    "port": { // 端口设定，all表示所有端口，如有多个可用英文逗号分隔，如"22,25,1080"
+      "allow": "all",
+      "deny": "25"
+    },
+    "ip": { // ip地址设定
+      "allow": "all",
+      "deny": ""
+    }
+  },
+  "inbound": { // 本地端口开启
+    "address": "0.0.0.0", // 绑定地址
+    "port": 58097, // 端口
+    "timeout": 60, // 读写超时时间
+    "type": "socks5" // 端口作用类型，可选socks5和redir两种，分别对应ss-libev版ss-local和ss-redir的作用
+  },
+  "outbounds": [ // 后端服务器设置，可写多个，由负载均衡策略选择使用哪一个
+    { 
+       "address": "node-1.xxxxx.com:17511",  // 远程服务器地址和端口
+       "key": "password",  // shadowsocks协议使用的密码，非此类型服务可以不填
+       "method": "rc4-md5",  // shadowsocks协议使用的加密算法，可选项见项目首页README，非此类型服务可以不填
+       "type": "shadowsocks", // 服务器类型，可选socks4,socks4a, socks5, http, https, shadowsocks
+       "obfs": "tls1.2_ticket_auth",  // shadowsocks混淆方法，非此类型服务可以不填
+       “oparam": "www.baidu.com", // shadowsocks混淆参数，非此类型服务可以不填
+       "protocol": "auth_sha1_v4", // shadowsocks协议方法，非此类型服务可以不填
+       "pparam": "xxxxxxxx", // shadowsocks协议参数，目前并不支持，非此类型服务可以不填
+       "username": "myusername", // http/https/socks协议使用认证用户名，非此类型服务可以不填
+       "password": "mypassword", // http/https/socks协议使用认证密码，非此类型服务可以不填
+       "standardheader", true, // http/https是否插入标准http头，非此类型服务可以不填
+       "insecureskipverify", true, // https是否跳过安全性验证，非此类型服务可以不填
+       "restrict", true, // shadowsocks严格限制策略，true时将只允许访问目标服务器的80或443端口，其他端口全被禁止，非此类型服务可以不填
+       "tcpfastopen", true, // 服务器是否支持TCP Fast Open，目前尚不支持
+    },
+    { 
+       "address": "node-2.xxxxx.com:17511", 
+       "key": "password", 
+       "method": "rc4-md5", 
+       "type": "shadowsocks", 
+       "obfs": "tls1.2_ticket_auth", 
+       "protocol": "auth_sha1_v4" 
+    }
+ ]
+}
